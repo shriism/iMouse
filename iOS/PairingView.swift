@@ -17,21 +17,13 @@ struct PairingView: View {
                 .frame(width: 72, height: 72)
                 .background(.indigo.gradient, in: .rect(cornerRadius: 20))
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Your iPhone is\nyour mouse").font(.largeTitle.bold())
-                Text("Pair with your Mac once. After that, just open the app.")
-                    .font(.body).foregroundStyle(.secondary)
-            }
-            VStack(alignment: .leading, spacing: 14) {
-                step("1", "Open iPhoneMouse on your Mac")
-                step("2", "Scan the code it shows")
-            }
+            Text("Scan the code\non your Mac").font(.largeTitle.bold())
             Spacer()
             if let error { Text(error).font(.callout).foregroundStyle(.red) }
             VStack(spacing: 12) {
                 if DataScannerViewController.isSupported {
                     Button { startScanning() } label: {
-                        Text("Scan Code").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
+                        Text("Scan").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
                     }
                     .buttonStyle(.borderedProminent)
                 }
@@ -49,26 +41,13 @@ struct PairingView: View {
                 isScanning = false
             }
             .ignoresSafeArea()
-            .overlay(alignment: .bottom) {
-                Text("Point at the code on your Mac")
-                    .font(.headline).padding(.horizontal, 18).padding(.vertical, 12)
-                    .background(.regularMaterial, in: .capsule).padding(.bottom, 32)
-            }
-        }
-    }
-
-    private func step(_ number: String, _ text: String) -> some View {
-        HStack(spacing: 12) {
-            Text(number).font(.subheadline.bold()).foregroundStyle(.indigo)
-                .frame(width: 28, height: 28).background(.indigo.opacity(0.14), in: .circle)
-            Text(text)
         }
     }
 
     private func startScanning() {
         Task {
             if await AVCaptureDevice.requestAccess(for: .video) { error = nil; isScanning = true } else {
-                error = "Camera access is off. Turn it on in Settings, or copy the code on your Mac and paste it here."
+                error = "Allow Camera in Settings, or paste the code."
             }
         }
     }
@@ -76,7 +55,7 @@ struct PairingView: View {
     @discardableResult
     private func use(_ code: String) -> Bool {
         guard let pairing = Pairing(code: code) else {
-            error = "That isn't an iPhoneMouse pairing code."
+            error = "Wrong code"
             return false
         }
         link.pair(pairing)

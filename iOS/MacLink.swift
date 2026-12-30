@@ -11,8 +11,6 @@ final class MacLink {
     private(set) var pairing: Pairing?
     private(set) var status = Status.searching
     private(set) var macName: String
-    /// Round trip in milliseconds.
-    private(set) var latency: Int?
     private(set) var localNetworkDenied = false
     /// True once searching has taken long enough to be worth explaining.
     private(set) var isSlowToConnect = false
@@ -24,7 +22,6 @@ final class MacLink {
     @ObservationIgnored private var searchStart = Date()
     @ObservationIgnored private var lastHeard = Date()
     @ObservationIgnored private var pingToken: UInt32 = 0
-    @ObservationIgnored private var pingSent = Date()
     @ObservationIgnored private var timer: Timer?
 
     init() {
@@ -72,7 +69,6 @@ final class MacLink {
         channel?.cancel()
         channel = nil
         isWelcomed = false
-        latency = nil
         if status != .searching { searchStart = .now }
         status = .searching
         isSlowToConnect = false
@@ -109,8 +105,6 @@ final class MacLink {
             isWelcomed = true
             macName = name
             status = version != Message.protocolVersion ? .needsUpdate : canControl ? .connected : .needsPermission
-        case let .pong(token) where token == pingToken:
-            latency = Int(Date.now.timeIntervalSince(pingSent) * 1000)
         default: break
         }
     }
@@ -120,7 +114,6 @@ final class MacLink {
         if isWelcomed {
             if Date.now.timeIntervalSince(lastHeard) > 4 { return connect() }
             pingToken &+= 1
-            pingSent = .now
             channel?.send(.ping(pingToken))
         } else {
             isSlowToConnect = Date.now.timeIntervalSince(searchStart) > 6

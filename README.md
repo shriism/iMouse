@@ -19,7 +19,7 @@ Air and Desk have left and right buttons with a scroll strip between them. Tap t
 You need Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen), macOS 15 or later, and iOS 18 or later.
 
 1. Create `Config/Local.xcconfig` containing `DEVELOPMENT_TEAM = <your Apple team ID>`. Git ignores this file.
-2. Run `Scripts/install-mac.sh`. In the app, click **Open Settings** and turn on iPhoneMouse under Accessibility.
+2. Run `Scripts/install-mac.sh`. In the app, click **Allow Accessibility** and turn on iPhoneMouse under Accessibility.
 3. Run `Scripts/install-iphone.sh "<your iPhone's name>"`. The phone needs Developer Mode turned on.
 4. Open the iPhone app and scan the code shown on the Mac.
 
@@ -27,7 +27,7 @@ You need Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen), macOS 15 or l
 
 - Both devices need Wi-Fi turned on, but they don't need to share a network. They can connect directly.
 - The QR code holds a random 256-bit key used for TLS. Devices without it can't connect.
-- **Reset Pairing** on the Mac replaces the key, which locks out every phone paired before.
+- **Reset…** on the Mac replaces the key, which locks out every phone paired before.
 
 ## Development
 

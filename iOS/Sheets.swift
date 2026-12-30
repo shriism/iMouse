@@ -22,8 +22,9 @@ struct CommandGrid: View {
         .init(.arrowLeft, "Slide Back", "arrow.left"), .init(.escape, "End Show", "stop.fill"), .init(.arrowRight, "Next Slide", "arrow.right"),
     ]
 
-    let title: String
     let items: [Item]
+    /// Off where the icons speak for themselves.
+    var showsTitles = true
     let model: AppModel
 
     var body: some View {
@@ -34,19 +35,20 @@ struct CommandGrid: View {
                         Button { model.command(item.command) } label: {
                             VStack(spacing: 8) {
                                 Image(systemName: item.icon).font(.system(size: 21, weight: .medium)).frame(height: 26)
-                                Text(item.title).font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
+                                if showsTitles { Text(item.title).font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) }
                             }
                             .frame(maxWidth: .infinity, minHeight: 80)
                             .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18))
                         }
                         .foregroundStyle(.primary)
+                        .accessibilityLabel(item.title)
                     }
                 }
                 .padding(16)
+                .padding(.top, 12)
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
         }
         .presentationDetents(items.count > 9 ? [.medium, .large] : [.medium])
         .presentationDragIndicator(.visible)
@@ -60,7 +62,6 @@ struct KeyboardSheet: View {
     var body: some View {
         VStack(spacing: 14) {
             HStack {
-                Text("Typing on \(model.link.macName)").font(.headline).lineLimit(1)
                 Spacer()
                 Button("Done") { dismiss() }.fontWeight(.semibold)
             }
@@ -96,20 +97,18 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Cursor speed") {
+                Section("Speed") {
                     ForEach(Mode.allCases) { mode in
                         slider(mode.title, Binding(get: { model.sensitivity[mode] ?? 1 }, set: { model.sensitivity[mode] = $0 }))
                     }
                 }
-                Section("Scrolling") {
-                    slider("Speed", $model.scrollSpeed)
-                    Toggle("Natural direction", isOn: $model.naturalScrolling)
+                Section {
+                    slider("Scroll", $model.scrollSpeed)
+                    Toggle("Natural scrolling", isOn: $model.naturalScrolling)
                 }
                 Section {
                     Toggle("Tap to click", isOn: $model.tapToClick)
-                    Toggle("Vibrate on click", isOn: $model.haptics)
-                } footer: {
-                    Text("On the touchpad, tap with two fingers to right-click. To drag, tap, then touch again and move. Swipe with three fingers to switch spaces or open Mission Control.")
+                    Toggle("Vibrate", isOn: $model.haptics)
                 }
                 Section {
                     Button("Forget This Mac", role: .destructive) { confirmsForget = true }
@@ -120,7 +119,7 @@ struct SettingsView: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .confirmationDialog("Forget \(model.link.macName)?", isPresented: $confirmsForget, titleVisibility: .visible) {
                 Button("Forget", role: .destructive) { dismiss(); model.link.forget() }
-            } message: { Text("You'll need to scan the code on your Mac to use it again.") }
+            }
         }
     }
 

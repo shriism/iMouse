@@ -18,13 +18,11 @@ struct MainView: View {
             settingsCard
         }
         .padding(24)
-        .frame(width: 440)
+        .frame(width: 340)
         .fixedSize()
         .tint(.indigo)
         .confirmationDialog("Reset pairing?", isPresented: $confirmsReset) {
             Button("Reset", role: .destructive) { server.resetPairing() }
-        } message: {
-            Text("Your iPhone will stop working with this Mac until you scan the new code.")
         }
     }
 
@@ -36,15 +34,9 @@ struct MainView: View {
                 .frame(width: 48, height: 48)
                 .background(.indigo.gradient, in: .rect(cornerRadius: 13))
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("iPhoneMouse").font(.title2.weight(.semibold))
-                Label {
-                    Text(server.statusText)
-                } icon: {
-                    Circle().fill(statusColor).frame(width: 8, height: 8)
-                }
-                .foregroundStyle(.secondary)
-            }
+            Text(server.statusText).font(.title3.weight(.semibold))
+            Spacer()
+            Circle().fill(statusColor).frame(width: 10, height: 10).accessibilityHidden(true)
         }
     }
 
@@ -55,18 +47,15 @@ struct MainView: View {
 
     private var permissionCard: some View {
         Card {
-            Text("Allow cursor control").font(.headline)
-            Text("macOS asks you to approve any app that moves the cursor. Turn on iPhoneMouse under Accessibility.")
-                .foregroundStyle(.secondary)
-            Button("Open Settings") { server.requestPermission() }.buttonStyle(.borderedProminent)
+            Button { server.requestPermission() } label: {
+                Text("Allow Accessibility").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent).controlSize(.large)
         }
     }
 
     private var pairingCard: some View {
         Card {
-            Text("Pair your iPhone").font(.headline)
-            Text("Open iPhoneMouse on your iPhone and scan this code. You only need to do this once.")
-                .foregroundStyle(.secondary)
             if let image = qrImage(server.pairing.code) {
                 Image(nsImage: image)
                     .interpolation(.none)
@@ -78,14 +67,7 @@ struct MainView: View {
                     .padding(.vertical, 6)
                     .accessibilityLabel("Pairing QR code")
             }
-            HStack {
-                Text("Can't scan? Copy the code, then paste it on your iPhone.")
-                    .font(.callout).foregroundStyle(.secondary)
-                Spacer()
-                Button(copied ? "Copied" : "Copy Code") { copyCode() }
-            }
-            Text("Anyone with this code can control this Mac, so don't share it.")
-                .font(.callout).foregroundStyle(.secondary)
+            Button(copied ? "Copied" : "Copy Code") { copyCode() }.frame(maxWidth: .infinity)
         }
     }
 
@@ -102,10 +84,10 @@ struct MainView: View {
                 Divider()
                 HStack {
                     if server.phoneName == nil {
-                        Button(showsCode ? "Hide Pairing Code" : "Show Pairing Code") { showsCode.toggle() }
+                        Button(showsCode ? "Hide Code" : "Show Code") { showsCode.toggle() }
                     }
                     Spacer()
-                    Button("Reset Pairing…", role: .destructive) { confirmsReset = true }
+                    Button("Reset…", role: .destructive) { confirmsReset = true }
                 }
             }
         }

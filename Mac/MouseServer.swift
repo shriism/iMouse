@@ -15,9 +15,9 @@ final class MouseServer {
     var isSetUp: Bool { hasPairedBefore && canControl }
 
     var statusText: String {
-        if !canControl { return "Needs Accessibility permission" }
-        if let phoneName { return "Connected to \(phoneName)" }
-        return problem ?? "Waiting for your iPhone"
+        if !canControl { return "Permission needed" }
+        if let phoneName { return phoneName }
+        return problem ?? (hasPairedBefore ? "Not connected" : "Scan with your iPhone")
     }
 
     @ObservationIgnored private let input = InputInjector()
@@ -65,7 +65,7 @@ final class MouseServer {
                 MainActor.assumeIsolated {
                     switch state {
                     case .ready: self?.problem = nil
-                    case .waiting: self?.problem = "Wi-Fi is off or Local Network access is blocked"
+                    case .waiting: self?.problem = "Check Wi-Fi and Local Network"
                     case .failed: self?.retryListening()
                     default: break
                     }
@@ -79,7 +79,7 @@ final class MouseServer {
     }
 
     private func retryListening() {
-        problem = "Can't be found by your iPhone right now. Retrying…"
+        problem = "Reconnecting…"
         listener = nil
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
             guard let self, self.listener == nil else { return }

@@ -37,8 +37,8 @@ struct ControlView: View {
         .sheet(item: $sheet) { sheet in
             Group {
                 switch sheet {
-                case .shortcuts: CommandGrid(title: "Shortcuts", items: CommandGrid.shortcuts, model: model)
-                case .media: CommandGrid(title: "Media and slides", items: CommandGrid.media, model: model)
+                case .shortcuts: CommandGrid(items: CommandGrid.shortcuts, model: model)
+                case .media: CommandGrid(items: CommandGrid.media, showsTitles: false, model: model)
                 case .keyboard: KeyboardSheet(model: model)
                 case .settings: SettingsView(model: model)
                 }
@@ -51,10 +51,11 @@ struct ControlView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Circle().fill(statusColor).frame(width: 9, height: 9).accessibilityHidden(true)
+            Circle().fill(statusColor).frame(width: 9, height: 9)
+                .accessibilityLabel(model.link.status == .connected ? "Connected" : "Not connected")
             VStack(alignment: .leading, spacing: 1) {
                 Text(model.link.macName).font(.headline).lineLimit(1)
-                Text(statusText).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                if let statusText { Text(statusText).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
             }
             Spacer()
             Button { sheet = .settings } label: {
@@ -72,15 +73,16 @@ struct ControlView: View {
         }
     }
 
-    private var statusText: String {
+    /// Only says something when the user has to act.
+    private var statusText: String? {
         switch model.link.status {
-        case .connected: model.link.latency.map { "Connected · \($0) ms" } ?? "Connected"
-        case .needsPermission: "On your Mac, allow iPhoneMouse under Accessibility"
-        case .needsUpdate: "Update iPhoneMouse on both devices"
+        case .connected: nil
+        case .needsPermission: "Allow Accessibility on your Mac"
+        case .needsUpdate: "Update both apps"
         case .searching:
-            if model.link.localNetworkDenied { "Turn on Local Network for iPhoneMouse in Settings" }
-            else if model.link.isSlowToConnect { "Can't find your Mac. Check that iPhoneMouse is open there and Wi-Fi is on for both." }
-            else { "Connecting…" }
+            if model.link.localNetworkDenied { "Allow Local Network in Settings" }
+            else if model.link.isSlowToConnect { "Open iPhoneMouse on your Mac" }
+            else { nil }
         }
     }
 
@@ -90,10 +92,6 @@ struct ControlView: View {
         VStack(spacing: 10) {
             RoundedRectangle(cornerRadius: 26, style: .continuous)
                 .fill(Color(.secondarySystemGroupedBackground))
-                .overlay {
-                    Text("Tap to click · Two fingers to scroll")
-                        .font(.footnote).foregroundStyle(.tertiary).accessibilityHidden(true)
-                }
                 .overlay { TouchpadArea(tapToClick: model.tapToClick, onAction: model.perform) }
             HStack(spacing: 10) {
                 MouseKey(label: "Left", radius: 22) { model.button(.left, isDown: $0) }
@@ -126,12 +124,8 @@ struct ControlView: View {
             RoundedRectangle(cornerRadius: 26, style: .continuous)
                 .fill(model.isPaused ? Color.indigo.opacity(0.18) : Color(.secondarySystemGroupedBackground))
                 .overlay {
-                    VStack(spacing: 6) {
-                        Text(model.isPaused ? "Cursor paused" : "Hold to pause").font(.headline)
-                        Text(model.isPaused ? "Move your phone back, then let go." : "Point the top of your phone at the screen and tilt to move.")
-                            .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    }
-                    .padding(20)
+                    Image(systemName: "pause.fill").font(.title2)
+                        .foregroundStyle(model.isPaused ? Color.indigo : Color.secondary)
                 }
                 .overlay { PressArea(label: "Hold to pause") { model.isPaused = $0 } }
                 .frame(height: 140)
@@ -142,8 +136,7 @@ struct ControlView: View {
         VStack(spacing: 10) {
             mouseButtons
             VStack(spacing: 6) {
-                Text(deskMessage.title).font(.headline)
-                Text(deskMessage.detail).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                if let deskProblem { Text(deskProblem).font(.subheadline).foregroundStyle(.secondary) }
                 if model.desk.status == .noPermission {
                     Button("Open Settings") { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }
                         .buttonStyle(.bordered).padding(.top, 4)
@@ -155,15 +148,13 @@ struct ControlView: View {
         }
     }
 
-    private var deskMessage: (title: String, detail: String) {
+    private var deskProblem: String? {
         switch model.desk.status {
-        case .starting: ("Starting…", "Lay your phone flat, screen up.")
-        case .tracking: ("Slide to move", "Rest your palm here. Keep the front camera uncovered, and lift the phone to reposition it.")
-        case .lifted: ("Lifted", "Set your phone down flat to carry on.")
-        case .tooDark: ("Too dark", "Desk mode needs to see the ceiling. Uncover the front camera, turn on a light, or use Touchpad.")
-        case .tooPlain: ("Can't see enough detail", "Move so that a light, a wall edge or a fixture is above your phone, or use Touchpad.")
-        case .noPermission: ("Camera access is off", "Desk mode watches the ceiling through the front camera to follow your phone. Images stay on your iPhone.")
-        case .unavailable: ("Desk mode isn't available", "The front camera couldn't be started.")
+        case .starting, .tracking, .lifted: nil
+        case .tooDark: "Too dark"
+        case .tooPlain: "Ceiling too plain"
+        case .noPermission: "Camera is off"
+        case .unavailable: "Camera unavailable"
         }
     }
 
@@ -180,14 +171,12 @@ struct ControlView: View {
 
     private func tool(_ title: String, _ icon: String, _ target: Sheet) -> some View {
         Button { sheet = target } label: {
-            VStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: 19, weight: .medium)).frame(height: 22)
-                Text(title).font(.caption2.weight(.medium))
-            }
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .contentShape(.rect)
+            Image(systemName: icon).font(.system(size: 21, weight: .medium))
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .contentShape(.rect)
         }
         .foregroundStyle(.secondary)
+        .accessibilityLabel(title)
     }
 }
 
@@ -200,9 +189,6 @@ private struct MouseKey: View {
     var body: some View {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
             .fill(isPressed ? Color.indigo : Color(.secondarySystemGroupedBackground))
-            .overlay {
-                Text(label).font(.subheadline.weight(.medium)).foregroundStyle(isPressed ? .white : .secondary)
-            }
             .overlay {
                 PressArea(label: "\(label) mouse button") { isPressed = $0; onChange($0) }
             }
