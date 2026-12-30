@@ -32,6 +32,7 @@ final class MouseServer {
     @ObservationIgnored private var waiting: Channel?
     @ObservationIgnored private var waitingLastHeard = Date()
     /// Reconnecting before this doesn't need approval again, so switching apps on the phone isn't a nuisance.
+    /// Never applies after a deliberate disconnect on either side.
     @ObservationIgnored private var approvedUntil = Date.distantPast
     @ObservationIgnored private var isLocked = false
     @ObservationIgnored private var awakeActivity: NSObjectProtocol?
@@ -146,6 +147,7 @@ final class MouseServer {
             waitingLastHeard = .now
             sender.send(.pong(token))
         }
+        if sender === waiting, message == .goodbye { return dropRequest() }
         guard sender === channel else { return }
         lastHeard = .now
         switch message {
@@ -155,7 +157,10 @@ final class MouseServer {
         case let .command(command): input.perform(command)
         case let .text(text): input.type(text)
         case let .ping(token): sender.send(.pong(token))
-        case .hello, .welcome, .pong, .awaitingApproval, .goodbye, .screenLocked: break
+        case .goodbye:
+            dropPhone()
+            approvedUntil = .distantPast
+        case .hello, .welcome, .pong, .awaitingApproval, .screenLocked: break
         }
     }
 

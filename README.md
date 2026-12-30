@@ -17,7 +17,7 @@ Air and Desk have left and right buttons with a scroll strip between them. Tap t
 ## Controls
 
 - **On the iPhone:** the power button disconnects and reconnects, and the lock button locks your Mac. **Connect on open** is in Settings.
-- **On the Mac:** choose **Ask before connecting** to approve your iPhone each time. A phone that drops off can return within a minute without asking. **Keep Mac awake** applies while your iPhone is connected.
+- **On the Mac:** choose **Ask before connecting** to approve your iPhone each time. A phone that drops off, such as when you switch apps, can return within a minute without asking. Disconnecting on purpose always means asking again. **Keep Mac awake** applies while your iPhone is connected.
 
 ## Install
 

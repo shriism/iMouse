@@ -49,6 +49,7 @@ final class MacLink {
     }
 
     func forget() {
+        channel?.dismiss()
         disconnect()
         PairingStore.delete()
         pairing = nil
@@ -56,7 +57,12 @@ final class MacLink {
 
     func setOn(_ on: Bool) {
         isOn = on
-        if on, isActive { connect() } else { disconnect() }
+        if on, isActive {
+            connect()
+        } else {
+            channel?.dismiss() // Tells the Mac this was deliberate, so it asks again next time.
+            disconnect()
+        }
     }
 
     func setActive(_ active: Bool) {
