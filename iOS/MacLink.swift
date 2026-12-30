@@ -15,7 +15,6 @@ final class MacLink {
     private(set) var isOn: Bool
     var connectsOnOpen: Bool { didSet { UserDefaults.standard.set(connectsOnOpen, forKey: "connectsOnOpen") } }
     private(set) var macName: String
-    private(set) var localNetworkDenied = false
 
     @ObservationIgnored private var channel: Channel?
     @ObservationIgnored private var isActive = false
@@ -97,18 +96,11 @@ final class MacLink {
         channel = new
         new.onReady = { [weak self, weak new] in
             MainActor.assumeIsolated {
-                self?.localNetworkDenied = false
                 self?.lastHeard = .now
                 new?.send(.hello(version: Message.protocolVersion, name: UIDevice.current.name))
             }
         }
         new.onMessage = { [weak self] message in MainActor.assumeIsolated { self?.handle(message) } }
-        new.onWaiting = { [weak self] error in
-            MainActor.assumeIsolated {
-                // kDNSServiceErr_PolicyDenied: the user turned off Local Network access.
-                if case let .dns(code) = error { self?.localNetworkDenied = code == -65570 }
-            }
-        }
         new.onClose = { [weak self] _ in MainActor.assumeIsolated { self?.disconnect() } }
         new.start()
     }

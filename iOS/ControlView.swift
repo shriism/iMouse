@@ -53,10 +53,7 @@ struct ControlView: View {
             Circle().fill(statusColor).frame(width: 9, height: 9)
                 .accessibilityLabel(model.link.status == .connected ? "Connected" : "Not connected")
                 .padding(.trailing, 8)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(model.link.macName).font(.headline).lineLimit(1)
-                if let statusText { Text(statusText).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
-            }
+            Text(model.link.macName).font(.headline).lineLimit(1)
             Spacer()
             headerButton(model.link.isOn ? "Disconnect" : "Connect", "power") { model.link.setOn(!model.link.isOn) }
                 .foregroundStyle(powerColor)
@@ -99,17 +96,6 @@ struct ControlView: View {
         case .connected: .green
         case .off, .searching: .gray
         case .needsApproval, .needsPermission, .needsUpdate: .orange
-        }
-    }
-
-    /// Only says something when the user has to act.
-    private var statusText: String? {
-        switch model.link.status {
-        case .connected, .off: nil
-        case .needsApproval: "Approve on your Mac"
-        case .needsPermission: "Allow Accessibility on your Mac"
-        case .needsUpdate: "Update both apps"
-        case .searching: model.link.localNetworkDenied ? "Allow Local Network in Settings" : nil
         }
     }
 
