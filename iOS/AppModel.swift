@@ -20,14 +20,14 @@ final class AppModel {
     let desk = DeskSensor()
     @ObservationIgnored private let air = AirSensor()
 
-    var mode: Mode { didSet { save(mode.rawValue, "mode"); isPaused = false; updateSensors() } }
+    var mode: Mode { didSet { save(mode.rawValue, "mode"); updateSensors() } }
     /// 1 is normal speed.
     var sensitivity: [Mode: Double] { didSet { for (mode, value) in sensitivity { save(value, "sensitivity.\(mode.rawValue)") } } }
     var scrollSpeed: Double { didSet { save(scrollSpeed, "scrollSpeed") } }
     var naturalScrolling: Bool { didSet { save(naturalScrolling, "naturalScrolling") } }
     var tapToClick: Bool { didSet { save(tapToClick, "tapToClick") } }
     var haptics: Bool { didSet { save(haptics, "haptics") } }
-    /// Stops the phone's movement from moving the cursor until switched back on.
+    /// Keeps the cursor still in every mode until switched back on. Clicks and scrolling still work.
     private(set) var isPaused = false { didSet { if isPaused != oldValue { updateSensors() } } }
     /// The same, but only while the pad is held, for repositioning the phone.
     var isHeld = false { didSet { if isHeld != oldValue { air.reset() } } }
@@ -77,11 +77,12 @@ final class AppModel {
 
     private func sensorMoved(_ delta: SIMD2<Float>, in source: Mode) {
         // Pressing a button nudges the phone; hold the cursor still so the click lands where it was aimed.
-        guard mode == source, !isPaused, !isHeld, CACurrentMediaTime() > steadyUntil else { return }
+        guard mode == source, !isHeld, CACurrentMediaTime() > steadyUntil else { return }
         move(delta)
     }
 
     private func move(_ delta: SIMD2<Float>) {
+        guard !isPaused else { return }
         let scaled = delta * Float(sensitivity[mode] ?? 1)
         link.send(.move(dx: scaled.x, dy: scaled.y))
     }

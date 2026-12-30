@@ -55,11 +55,8 @@ struct ControlView: View {
                 .padding(.trailing, 8)
             Text(model.link.macName).font(.headline).lineLimit(1)
             Spacer()
-            // First, so the others stay put when it comes and goes.
-            if model.mode != .touch {
-                headerButton(model.isPaused ? "Resume cursor" : "Pause cursor", model.isPaused ? "play.fill" : "pause", action: model.togglePause)
-                    .foregroundStyle(model.isPaused ? .orange : .primary)
-            }
+            headerButton(model.isPaused ? "Resume cursor" : "Pause cursor", model.isPaused ? "play.fill" : "pause", action: model.togglePause)
+                .foregroundStyle(model.isPaused ? .orange : .primary)
             headerButton(model.link.isOn ? "Disconnect" : "Connect", "power") { model.link.setOn(!model.link.isOn) }
                 .foregroundStyle(powerColor)
             headerButton(model.link.isMacLocked ? "Mac is locked" : "Lock Mac", showsOpenLock ? "lock.open" : "lock.fill") {

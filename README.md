@@ -16,7 +16,7 @@ Air and Desk have left and right buttons with a scroll strip between them. Tap t
 
 ## Controls
 
-- **On the iPhone:** in Air and Desk, the pause button at the top stops the cursor until you tap it again. The power button disconnects and reconnects, and the lock button locks your Mac. **Connect on open** is in Settings.
+- **On the iPhone:** the pause button at the top stops the cursor until you tap it again. The power button disconnects and reconnects, and the lock button locks your Mac. **Connect on open** is in Settings.
 - **On the Mac:** choose **Ask before connecting** to approve your iPhone each time. Your iPhone can return within a minute without asking, unless you disconnected it from the Mac. **Keep Mac awake** applies while your iPhone is connected.
 
 ## Install
