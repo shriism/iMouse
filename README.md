@@ -8,7 +8,7 @@ Use your iPhone as a mouse for your Mac. An iPhone app sends your movements to a
 |---|---|
 | **Touchpad** | Swipe to move and tap to click. Two fingers scroll or right-click, and three switch spaces. Tap, then touch and move to drag. |
 | **Air** | Point the top of the phone at the screen and tilt. Hold the pause pad to reposition. |
-| **Desk** (experimental) | Lay the phone flat and slide it like a mouse. Lift it to reposition, or tap the pad to pause and play. |
+| **Desk** (experimental) | Lay the phone flat and slide it like a mouse. Lift it, or hold the pause pad, to reposition. |
 
 Air and Desk have left and right buttons with a scroll strip between them. Tap the strip to middle-click. There is also a keyboard, Mac shortcuts, and media and slide controls.
 
@@ -16,7 +16,7 @@ Air and Desk have left and right buttons with a scroll strip between them. Tap t
 
 ## Controls
 
-- **On the iPhone:** the power button disconnects and reconnects, and the lock button locks your Mac. **Connect on open** is in Settings.
+- **On the iPhone:** in Air and Desk, the pause button at the top stops the cursor until you tap it again. The power button disconnects and reconnects, and the lock button locks your Mac. **Connect on open** is in Settings.
 - **On the Mac:** choose **Ask before connecting** to approve your iPhone each time. Your iPhone can return within a minute without asking, unless you disconnected it from the Mac. **Keep Mac awake** applies while your iPhone is connected.
 
 ## Install

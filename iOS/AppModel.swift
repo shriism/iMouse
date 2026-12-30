@@ -27,14 +27,10 @@ final class AppModel {
     var naturalScrolling: Bool { didSet { save(naturalScrolling, "naturalScrolling") } }
     var tapToClick: Bool { didSet { save(tapToClick, "tapToClick") } }
     var haptics: Bool { didSet { save(haptics, "haptics") } }
-    /// Lets the phone move without moving the cursor.
-    private(set) var isPaused = false {
-        didSet {
-            guard isPaused != oldValue else { return }
-            air.reset()
-            updateSensors()
-        }
-    }
+    /// Stops the phone's movement from moving the cursor until switched back on.
+    private(set) var isPaused = false { didSet { if isPaused != oldValue { updateSensors() } } }
+    /// The same, but only while the pad is held, for repositioning the phone.
+    var isHeld = false { didSet { if isHeld != oldValue { air.reset() } } }
 
     @ObservationIgnored private let impact = UIImpactFeedbackGenerator(style: .rigid)
     @ObservationIgnored private var isActive = false
@@ -59,7 +55,7 @@ final class AppModel {
 
     func setActive(_ active: Bool) {
         isActive = active
-        if mode == .air { isPaused = false }
+        isHeld = false
         link.setActive(active)
         updateSensors()
     }
@@ -68,26 +64,20 @@ final class AppModel {
     func updateSensors() {
         let runs = isActive && link.isOn && link.pairing != nil
         UIApplication.shared.isIdleTimerDisabled = runs
-        runs && mode == .air ? air.start() : air.stop()
+        runs && mode == .air && !isPaused ? air.start() : air.stop()
         runs && mode == .desk && !isPaused ? desk.start() : desk.stop()
     }
 
-    /// Air pauses while the pad is held. Desk switches between pause and play with each tap.
-    func pausePad(isDown: Bool) {
-        if mode == .desk {
-            guard isDown else { return }
-            isPaused.toggle()
-            tick()
-        } else {
-            isPaused = isDown
-        }
+    func togglePause() {
+        isPaused.toggle()
+        tick()
     }
 
     // MARK: Actions
 
     private func sensorMoved(_ delta: SIMD2<Float>, in source: Mode) {
         // Pressing a button nudges the phone; hold the cursor still so the click lands where it was aimed.
-        guard mode == source, !isPaused, CACurrentMediaTime() > steadyUntil else { return }
+        guard mode == source, !isPaused, !isHeld, CACurrentMediaTime() > steadyUntil else { return }
         move(delta)
     }
 

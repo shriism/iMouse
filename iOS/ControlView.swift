@@ -55,6 +55,11 @@ struct ControlView: View {
                 .padding(.trailing, 8)
             Text(model.link.macName).font(.headline).lineLimit(1)
             Spacer()
+            // First, so the others stay put when it comes and goes.
+            if model.mode != .touch {
+                headerButton(model.isPaused ? "Resume cursor" : "Pause cursor", model.isPaused ? "play.fill" : "pause", action: model.togglePause)
+                    .foregroundStyle(model.isPaused ? .orange : .primary)
+            }
             headerButton(model.link.isOn ? "Disconnect" : "Connect", "power") { model.link.setOn(!model.link.isOn) }
                 .foregroundStyle(powerColor)
             headerButton(model.link.isMacLocked ? "Mac is locked" : "Lock Mac", showsOpenLock ? "lock.open" : "lock.fill") {
@@ -139,16 +144,16 @@ struct ControlView: View {
         }
     }
 
-    /// Moves the phone without moving the cursor: hold it in Air, tap it in Desk. Also shows what's stopping Desk mode, if anything.
+    /// Hold to move the phone without moving the cursor. Also shows what's stopping Desk mode, if anything.
     private var pausePad: some View {
         RoundedRectangle(cornerRadius: 26, style: .continuous)
-            .fill(model.isPaused ? Color.indigo.opacity(0.18) : Color(.secondarySystemGroupedBackground))
+            .fill(model.isHeld ? Color.indigo.opacity(0.18) : Color(.secondarySystemGroupedBackground))
             .overlay {
                 if let deskProblem {
                     Text(deskProblem).font(.subheadline).foregroundStyle(.secondary)
                 } else {
-                    Image(systemName: model.mode == .desk && model.isPaused ? "play.fill" : "pause.fill").font(.title2)
-                        .foregroundStyle(model.isPaused ? Color.indigo : Color.secondary)
+                    Image(systemName: "pause.fill").font(.title2)
+                        .foregroundStyle(model.isHeld ? Color.indigo : Color.secondary)
                 }
             }
             .overlay {
@@ -158,7 +163,7 @@ struct ControlView: View {
                     }
                     .accessibilityLabel("Allow Camera in Settings")
                 } else {
-                    PressArea(label: model.mode == .air ? "Hold to pause" : model.isPaused ? "Play" : "Pause", onChange: model.pausePad)
+                    PressArea(label: "Hold to pause") { model.isHeld = $0 }
                 }
             }
     }
