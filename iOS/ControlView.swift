@@ -18,14 +18,12 @@ struct ControlView: View {
             Group {
                 switch model.mode {
                 case .touch: touchpad
-                case .air: air
-                case .desk: desk
+                case .air, .desk: mouse
                 }
             }
             .frame(maxHeight: .infinity)
 
-            // In Desk mode a palm rests here, so nothing may react to touch.
-            if model.mode != .desk { toolbar }
+            toolbar
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -118,48 +116,45 @@ struct ControlView: View {
         }
     }
 
-    /// Hold to move the phone without moving the cursor.
-    private var pausePad: some View {
-        RoundedRectangle(cornerRadius: 26, style: .continuous)
-            .fill(model.isPaused ? Color.indigo.opacity(0.18) : Color(.secondarySystemGroupedBackground))
-            .overlay {
-                Image(systemName: "pause.fill").font(.title2)
-                    .foregroundStyle(model.isPaused ? Color.indigo : Color.secondary)
-            }
-            .overlay { PressArea(label: "Hold to pause") { model.isPaused = $0 } }
-    }
-
-    private var air: some View {
+    /// Air and Desk share one layout.
+    private var mouse: some View {
         VStack(spacing: 10) {
             mouseButtons
             pausePad.frame(height: 140)
         }
     }
 
-    private var desk: some View {
-        VStack(spacing: 10) {
-            mouseButtons
-            pausePad.frame(height: 76)
-            // Left empty for the palm, which would otherwise hold the pause pad down.
-            VStack(spacing: 6) {
-                if let deskProblem { Text(deskProblem).font(.subheadline).foregroundStyle(.secondary) }
-                if model.desk.status == .noPermission {
-                    Button("Open Settings") { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }
-                        .buttonStyle(.bordered).padding(.top, 4)
+    /// Hold to move the phone without moving the cursor. Also shows what's stopping Desk mode, if anything.
+    private var pausePad: some View {
+        RoundedRectangle(cornerRadius: 26, style: .continuous)
+            .fill(model.isPaused ? Color.indigo.opacity(0.18) : Color(.secondarySystemGroupedBackground))
+            .overlay {
+                if let deskProblem {
+                    Text(deskProblem).font(.subheadline).foregroundStyle(.secondary)
+                } else {
+                    Image(systemName: "pause.fill").font(.title2)
+                        .foregroundStyle(model.isPaused ? Color.indigo : Color.secondary)
                 }
             }
-            .padding(20)
-            .frame(maxWidth: .infinity)
-            .frame(height: 150)
-        }
+            .overlay {
+                if model.mode == .desk, model.desk.status == .noPermission {
+                    Button { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) } label: {
+                        Color.clear.contentShape(.rect)
+                    }
+                    .accessibilityLabel("Allow Camera in Settings")
+                } else {
+                    PressArea(label: "Hold to pause") { model.isPaused = $0 }
+                }
+            }
     }
 
     private var deskProblem: String? {
-        switch model.desk.status {
+        guard model.mode == .desk else { return nil }
+        return switch model.desk.status {
         case .starting, .tracking, .lifted: nil
         case .tooDark: "Too dark"
         case .tooPlain: "Ceiling too plain"
-        case .noPermission: "Camera is off"
+        case .noPermission: "Allow Camera in Settings"
         case .unavailable: "Camera unavailable"
         }
     }
