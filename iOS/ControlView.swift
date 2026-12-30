@@ -89,10 +89,7 @@ struct ControlView: View {
         case .needsApproval: "Approve on your Mac"
         case .needsPermission: "Allow Accessibility on your Mac"
         case .needsUpdate: "Update both apps"
-        case .searching:
-            if model.link.localNetworkDenied { "Allow Local Network in Settings" }
-            else if model.link.isSlowToConnect { "Open iMouse on your Mac" }
-            else { nil }
+        case .searching: model.link.localNetworkDenied ? "Allow Local Network in Settings" : nil
         }
     }
 

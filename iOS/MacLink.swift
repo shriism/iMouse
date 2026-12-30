@@ -15,15 +15,12 @@ final class MacLink {
     var connectsOnOpen: Bool { didSet { UserDefaults.standard.set(connectsOnOpen, forKey: "connectsOnOpen") } }
     private(set) var macName: String
     private(set) var localNetworkDenied = false
-    /// True once searching has taken long enough to be worth explaining.
-    private(set) var isSlowToConnect = false
 
     @ObservationIgnored private var channel: Channel?
     @ObservationIgnored private var isActive = false
     /// The Mac has replied, even if only to say it's asking for approval.
     @ObservationIgnored private var isAnswered = false
     @ObservationIgnored private var attemptStart = Date()
-    @ObservationIgnored private var searchStart = Date()
     @ObservationIgnored private var lastHeard = Date()
     @ObservationIgnored private var pingToken: UInt32 = 0
     @ObservationIgnored private var timer: Timer?
@@ -58,7 +55,6 @@ final class MacLink {
 
     func setOn(_ on: Bool) {
         isOn = on
-        searchStart = .now
         if on, isActive { connect() } else { disconnect() }
     }
 
@@ -67,7 +63,6 @@ final class MacLink {
         isActive = active
         timer?.invalidate()
         guard active else { return disconnect() }
-        searchStart = .now
         connect()
         timer = .scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
@@ -83,9 +78,7 @@ final class MacLink {
         channel?.cancel()
         channel = nil
         isAnswered = false
-        if status != .searching { searchStart = .now }
         status = isOn ? .searching : .off
-        isSlowToConnect = false
     }
 
     private func connect() {
@@ -133,13 +126,8 @@ final class MacLink {
             if Date.now.timeIntervalSince(lastHeard) > 4 { return connect() }
             pingToken &+= 1
             channel?.send(.ping(pingToken))
-        } else {
-            isSlowToConnect = Date.now.timeIntervalSince(searchStart) > 6
-            if channel == nil || Date.now.timeIntervalSince(attemptStart) > 8 {
-                let slow = isSlowToConnect
-                connect()
-                isSlowToConnect = slow
-            }
+        } else if channel == nil || Date.now.timeIntervalSince(attemptStart) > 8 {
+            connect()
         }
     }
 }
