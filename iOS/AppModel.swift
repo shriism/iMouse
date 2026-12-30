@@ -20,15 +20,21 @@ final class AppModel {
     let desk = DeskSensor()
     @ObservationIgnored private let air = AirSensor()
 
-    var mode: Mode { didSet { save(mode.rawValue, "mode"); updateSensors() } }
+    var mode: Mode { didSet { save(mode.rawValue, "mode"); isPaused = false; updateSensors() } }
     /// 1 is normal speed.
     var sensitivity: [Mode: Double] { didSet { for (mode, value) in sensitivity { save(value, "sensitivity.\(mode.rawValue)") } } }
     var scrollSpeed: Double { didSet { save(scrollSpeed, "scrollSpeed") } }
     var naturalScrolling: Bool { didSet { save(naturalScrolling, "naturalScrolling") } }
     var tapToClick: Bool { didSet { save(tapToClick, "tapToClick") } }
     var haptics: Bool { didSet { save(haptics, "haptics") } }
-    /// True while the user holds the pad to reposition the phone without moving the cursor.
-    var isPaused = false { didSet { if isPaused != oldValue { air.reset(); desk.reset() } } }
+    /// Lets the phone move without moving the cursor.
+    private(set) var isPaused = false {
+        didSet {
+            guard isPaused != oldValue else { return }
+            air.reset()
+            updateSensors()
+        }
+    }
 
     @ObservationIgnored private let impact = UIImpactFeedbackGenerator(style: .rigid)
     @ObservationIgnored private var isActive = false
@@ -53,7 +59,7 @@ final class AppModel {
 
     func setActive(_ active: Bool) {
         isActive = active
-        isPaused = false
+        if mode == .air { isPaused = false }
         link.setActive(active)
         updateSensors()
     }
@@ -63,7 +69,18 @@ final class AppModel {
         let runs = isActive && link.isOn && link.pairing != nil
         UIApplication.shared.isIdleTimerDisabled = runs
         runs && mode == .air ? air.start() : air.stop()
-        runs && mode == .desk ? desk.start() : desk.stop()
+        runs && mode == .desk && !isPaused ? desk.start() : desk.stop()
+    }
+
+    /// Air pauses while the pad is held. Desk switches between pause and play with each tap.
+    func pausePad(isDown: Bool) {
+        if mode == .desk {
+            guard isDown else { return }
+            isPaused.toggle()
+            tick()
+        } else {
+            isPaused = isDown
+        }
     }
 
     // MARK: Actions

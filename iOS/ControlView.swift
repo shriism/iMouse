@@ -139,7 +139,7 @@ struct ControlView: View {
         }
     }
 
-    /// Hold to move the phone without moving the cursor. Also shows what's stopping Desk mode, if anything.
+    /// Moves the phone without moving the cursor: hold it in Air, tap it in Desk. Also shows what's stopping Desk mode, if anything.
     private var pausePad: some View {
         RoundedRectangle(cornerRadius: 26, style: .continuous)
             .fill(model.isPaused ? Color.indigo.opacity(0.18) : Color(.secondarySystemGroupedBackground))
@@ -147,24 +147,24 @@ struct ControlView: View {
                 if let deskProblem {
                     Text(deskProblem).font(.subheadline).foregroundStyle(.secondary)
                 } else {
-                    Image(systemName: "pause.fill").font(.title2)
+                    Image(systemName: model.mode == .desk && model.isPaused ? "play.fill" : "pause.fill").font(.title2)
                         .foregroundStyle(model.isPaused ? Color.indigo : Color.secondary)
                 }
             }
             .overlay {
-                if model.mode == .desk, model.desk.status == .noPermission {
+                if deskProblem != nil, model.desk.status == .noPermission {
                     Button { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) } label: {
                         Color.clear.contentShape(.rect)
                     }
                     .accessibilityLabel("Allow Camera in Settings")
                 } else {
-                    PressArea(label: "Hold to pause") { model.isPaused = $0 }
+                    PressArea(label: model.mode == .air ? "Hold to pause" : model.isPaused ? "Play" : "Pause", onChange: model.pausePad)
                 }
             }
     }
 
     private var deskProblem: String? {
-        guard model.mode == .desk else { return nil }
+        guard model.mode == .desk, !model.isPaused else { return nil }
         return switch model.desk.status {
         case .starting, .tracking, .lifted: nil
         case .tooDark: "Too dark"

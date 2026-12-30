@@ -76,7 +76,6 @@ final class DeskSensor {
         worker.stop()
     }
 
-    func reset() { worker.reset() }
 }
 
 /// Camera and gyro work, all on one background queue.
@@ -126,8 +125,6 @@ private final class DeskWorker: NSObject, AVCaptureVideoDataOutputSampleBufferDe
             motion.stopDeviceMotionUpdates()
         }
     }
-
-    func reset() { queue.async { self.restart() } }
 
     private func restart() {
         tracker.reset()
