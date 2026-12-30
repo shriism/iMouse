@@ -10,6 +10,7 @@ final class MacLink {
 
     private(set) var pairing: Pairing?
     private(set) var status = Status.searching
+    private(set) var isMacLocked = false
     /// Whether the user wants to be connected.
     private(set) var isOn: Bool
     var connectsOnOpen: Bool { didSet { UserDefaults.standard.set(connectsOnOpen, forKey: "connectsOnOpen") } }
@@ -78,6 +79,7 @@ final class MacLink {
         channel?.cancel()
         channel = nil
         isAnswered = false
+        isMacLocked = false
         status = isOn ? .searching : .off
     }
 
@@ -116,6 +118,7 @@ final class MacLink {
             isAnswered = true
             status = .needsApproval
         case .goodbye: setOn(false)
+        case let .screenLocked(isLocked): isMacLocked = isLocked
         default: break
         }
     }

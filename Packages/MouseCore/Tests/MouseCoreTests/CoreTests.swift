@@ -8,7 +8,7 @@ final class WireTests: XCTestCase {
         .hello(version: 1, name: "Phone 📱"), .welcome(version: 1, name: "Mac", canControl: true),
         .move(dx: 1.5, dy: -2), .scroll(dx: 0, dy: 9, phase: .ended),
         .button(.right, isDown: true, startsNewClick: false), .command(.mute), .text("héllo 👋"), .ping(7), .pong(.max),
-        .awaitingApproval, .goodbye, .command(.lockScreen),
+        .awaitingApproval, .goodbye, .screenLocked(true), .screenLocked(false), .command(.lockScreen),
     ]
 
     func testRoundTripOneByteAtATime() throws {

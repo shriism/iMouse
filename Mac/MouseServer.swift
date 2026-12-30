@@ -33,6 +33,7 @@ final class MouseServer {
     @ObservationIgnored private var waitingLastHeard = Date()
     /// Reconnecting before this doesn't need approval again, so switching apps on the phone isn't a nuisance.
     @ObservationIgnored private var approvedUntil = Date.distantPast
+    @ObservationIgnored private var isLocked = false
     @ObservationIgnored private var awakeActivity: NSObjectProtocol?
     @ObservationIgnored private var keepsAwakeObserver: NSKeyValueObservation?
 
@@ -45,6 +46,7 @@ final class MouseServer {
             PairingStore.save(pairing)
         }
         listen()
+        watchLock()
         keepsAwakeObserver = UserDefaults.standard.observe(\.keepsMacAwake) { [weak self] _, _ in
             DispatchQueue.main.async { self?.updateAwake() }
         }
@@ -153,7 +155,7 @@ final class MouseServer {
         case let .command(command): input.perform(command)
         case let .text(text): input.type(text)
         case let .ping(token): sender.send(.pong(token))
-        case .hello, .welcome, .pong, .awaitingApproval, .goodbye: break
+        case .hello, .welcome, .pong, .awaitingApproval, .goodbye, .screenLocked: break
         }
     }
 
@@ -172,6 +174,20 @@ final class MouseServer {
 
     private func welcome() {
         channel?.send(.welcome(version: Message.protocolVersion, name: Host.current().localizedName ?? pairing.name, canControl: canControl))
+        channel?.send(.screenLocked(isLocked))
+    }
+
+    private func watchLock() {
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        isLocked = session?["CGSSessionScreenIsLocked"] as? Bool ?? false
+        for (name, locked) in [("com.apple.screenIsLocked", true), ("com.apple.screenIsUnlocked", false)] {
+            DistributedNotificationCenter.default().addObserver(forName: .init(name), object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.isLocked = locked
+                    self?.channel?.send(.screenLocked(locked))
+                }
+            }
+        }
     }
 
     private func dropPhone() {

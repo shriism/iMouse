@@ -59,10 +59,15 @@ struct ControlView: View {
             }
             Spacer()
             headerButton(model.link.isOn ? "Disconnect" : "Connect", "power") { model.link.setOn(!model.link.isOn) }
-                .foregroundStyle(model.link.isOn ? Color.indigo : Color.secondary)
-            headerButton("Lock Mac", "lock") { model.command(.lockScreen) }
-                .disabled(model.link.status != .connected)
+                .foregroundStyle(powerColor)
+            headerButton(model.link.isMacLocked ? "Mac is locked" : "Lock Mac", model.link.isMacLocked ? "lock.fill" : "lock.open") {
+                model.command(.lockScreen)
+            }
+            .foregroundStyle(model.link.isMacLocked ? .red : .primary)
+            .opacity(model.link.status == .connected ? 1 : 0.25)
+            .disabled(model.link.status != .connected || model.link.isMacLocked)
             headerButton("Settings", "gearshape") { sheet = .settings }
+                .foregroundStyle(.primary)
         }
     }
 
@@ -71,6 +76,15 @@ struct ControlView: View {
             Image(systemName: icon).font(.body.weight(.medium)).frame(width: 44, height: 44).contentShape(.rect)
         }
         .accessibilityLabel(label)
+    }
+
+    /// Green when connected, red when switched off, orange in between.
+    private var powerColor: Color {
+        switch model.link.status {
+        case .connected: .green
+        case .off: .red
+        case .searching, .needsApproval, .needsPermission, .needsUpdate: .orange
+        }
     }
 
     private var statusColor: Color {
@@ -84,8 +98,7 @@ struct ControlView: View {
     /// Only says something when the user has to act.
     private var statusText: String? {
         switch model.link.status {
-        case .connected: nil
-        case .off: "Disconnected"
+        case .connected, .off: nil
         case .needsApproval: "Approve on your Mac"
         case .needsPermission: "Allow Accessibility on your Mac"
         case .needsUpdate: "Update both apps"

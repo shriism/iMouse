@@ -35,6 +35,8 @@ public enum Message: Equatable, Sendable {
     case awaitingApproval
     /// The Mac ended the connection on purpose, so the phone shouldn't reconnect by itself.
     case goodbye
+    /// Whether the Mac's screen is locked. Sent after `welcome` and on every change.
+    case screenLocked(Bool)
 }
 
 public enum WireError: Error, Equatable { case malformed, tooLarge }
@@ -83,6 +85,7 @@ extension Message {
         case let .pong(token): body.append(9); put(token)
         case .awaitingApproval: body.append(10)
         case .goodbye: body.append(11)
+        case let .screenLocked(isLocked): body.append(contentsOf: [12, isLocked ? 1 : 0])
         }
         precondition(body.count <= Self.maxBodyLength, "Use textMessages(for:) for long text")
         return Data([UInt8(body.count >> 8), UInt8(body.count & 0xFF)]) + body
@@ -124,6 +127,7 @@ extension Message {
         case 9: return .pong(try word(1))
         case 10: return .awaitingApproval
         case 11: return .goodbye
+        case 12: return .screenLocked(try byte(1) == 1)
         default: return nil
         }
     }
