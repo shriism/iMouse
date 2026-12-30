@@ -27,14 +27,16 @@ final class AppModel {
     var naturalScrolling: Bool { didSet { save(naturalScrolling, "naturalScrolling") } }
     var tapToClick: Bool { didSet { save(tapToClick, "tapToClick") } }
     var haptics: Bool { didSet { save(haptics, "haptics") } }
-    /// Keeps the cursor still in every mode until switched back on. Clicks and scrolling still work.
-    private(set) var isPaused = false { didSet { if isPaused != oldValue { updateSensors() } } }
-    /// The same, but only while the pad is held, for repositioning the phone.
+    /// Stops everything except locking the Mac, in every mode and across launches, until switched back on.
+    private(set) var isPaused: Bool { didSet { save(isPaused, "isPaused"); updateSensors() } }
+    /// Keeps only the cursor still while the pad is held, for repositioning the phone.
     var isHeld = false { didSet { if isHeld != oldValue { air.reset() } } }
 
     @ObservationIgnored private let impact = UIImpactFeedbackGenerator(style: .rigid)
     @ObservationIgnored private var isActive = false
     @ObservationIgnored private var steadyUntil = 0.0
+    @ObservationIgnored private var heldButtons: Set<MouseButton> = []
+    @ObservationIgnored private var isScrolling = false
 
     init() {
         let store = UserDefaults.standard
@@ -45,6 +47,7 @@ final class AppModel {
         scrollSpeed = store.object(forKey: "scrollSpeed") as? Double ?? 1
         naturalScrolling = store.object(forKey: "naturalScrolling") as? Bool ?? true
         tapToClick = store.object(forKey: "tapToClick") as? Bool ?? true
+        isPaused = store.bool(forKey: "isPaused")
         haptics = store.object(forKey: "haptics") as? Bool ?? true
 
         air.onMove = { [weak self] in self?.sensorMoved($0, in: .air) }
@@ -69,11 +72,26 @@ final class AppModel {
     }
 
     func togglePause() {
+        if !isPaused {
+            // Let go of anything in progress, or it would stay stuck on the Mac.
+            for button in heldButtons { self.button(button, isDown: false) }
+            if isScrolling { scroll(.zero, .ended) }
+        }
         isPaused.toggle()
         tick()
     }
 
     // MARK: Actions
+
+    /// Everything the user does goes through here, so pausing stops all of it.
+    private func send(_ message: Message) {
+        if !isPaused { link.send(message) }
+    }
+
+    func lockMac() {
+        link.send(.command(.lockScreen))
+        tick()
+    }
 
     private func sensorMoved(_ delta: SIMD2<Float>, in source: Mode) {
         // Pressing a button nudges the phone; hold the cursor still so the click lands where it was aimed.
@@ -82,28 +100,34 @@ final class AppModel {
     }
 
     private func move(_ delta: SIMD2<Float>) {
-        guard !isPaused else { return }
         let scaled = delta * Float(sensitivity[mode] ?? 1)
-        link.send(.move(dx: scaled.x, dy: scaled.y))
+        send(.move(dx: scaled.x, dy: scaled.y))
     }
 
     func button(_ button: MouseButton, isDown: Bool, startsNewClick: Bool = false) {
+        guard !isPaused else { return }
+        if isDown { heldButtons.insert(button) } else { heldButtons.remove(button) }
         steadyUntil = CACurrentMediaTime() + (isDown ? 0.15 : 0.08)
-        link.send(.button(button, isDown: isDown, startsNewClick: startsNewClick))
+        send(.button(button, isDown: isDown, startsNewClick: startsNewClick))
         if isDown { tick() }
     }
 
     func scroll(_ delta: SIMD2<Float>, _ phase: ScrollPhase) {
+        isScrolling = phase != .ended && !isPaused
         let scaled = delta * Float(scrollSpeed) * (naturalScrolling ? 1.4 : -1.4)
-        link.send(.scroll(dx: scaled.x, dy: scaled.y, phase: phase))
+        send(.scroll(dx: scaled.x, dy: scaled.y, phase: phase))
     }
 
     func command(_ command: Command) {
-        link.send(.command(command))
+        guard !isPaused else { return }
+        send(.command(command))
         tick()
     }
 
-    func type(_ text: String) { Message.textMessages(for: text).forEach(link.send) }
+    /// Typing has its own key feedback, so this doesn't vibrate.
+    func deleteBackward() { send(.command(.delete)) }
+
+    func type(_ text: String) { Message.textMessages(for: text).forEach(send) }
 
     func perform(_ action: Trackpad.Action) {
         switch action {

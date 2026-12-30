@@ -73,7 +73,7 @@ struct KeyboardSheet: View {
                 key(.arrowUp, "Up", "arrow.up")
                 key(.arrowRight, "Right", "arrow.right")
             }
-            KeyCapture(onText: model.type) { model.link.send(.command(.delete)) }.frame(width: 1, height: 1)
+            KeyCapture(onText: model.type) { model.deleteBackward() }.frame(width: 1, height: 1)
         }
         .padding(20)
         .presentationDetents([.height(150)])

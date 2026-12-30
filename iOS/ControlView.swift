@@ -15,15 +15,16 @@ struct ControlView: View {
             }
             .pickerStyle(.segmented)
 
-            Group {
+            VStack(spacing: 14) {
                 switch model.mode {
                 case .touch: touchpad
                 case .air, .desk: mouse
                 }
+                toolbar
             }
             .frame(maxHeight: .infinity)
-
-            toolbar
+            .opacity(model.isPaused ? 0.35 : 1)
+            .allowsHitTesting(!model.isPaused)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -55,12 +56,12 @@ struct ControlView: View {
                 .padding(.trailing, 8)
             Text(model.link.macName).font(.headline).lineLimit(1)
             Spacer()
-            headerButton(model.isPaused ? "Resume cursor" : "Pause cursor", model.isPaused ? "play.fill" : "pause", action: model.togglePause)
+            headerButton(model.isPaused ? "Resume" : "Pause", model.isPaused ? "play.fill" : "pause", action: model.togglePause)
                 .foregroundStyle(model.isPaused ? .orange : .primary)
             headerButton(model.link.isOn ? "Disconnect" : "Connect", "power") { model.link.setOn(!model.link.isOn) }
                 .foregroundStyle(powerColor)
             headerButton(model.link.isMacLocked ? "Mac is locked" : "Lock Mac", showsOpenLock ? "lock.open" : "lock.fill") {
-                model.command(.lockScreen)
+                model.lockMac()
             }
             .foregroundStyle(lockColor)
             .disabled(!showsOpenLock)
