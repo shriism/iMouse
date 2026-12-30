@@ -8,6 +8,8 @@ import Observation
 final class MouseServer {
     private(set) var pairing: Pairing
     private(set) var phoneName: String?
+    /// Name of the phone waiting for the user's approval.
+    private(set) var requestName: String?
     private(set) var canControl = AXIsProcessTrusted()
     private(set) var problem: String?
     private(set) var hasPairedBefore = UserDefaults.standard.bool(forKey: "hasPaired")
@@ -26,6 +28,13 @@ final class MouseServer {
     /// Connections that haven't said hello yet.
     @ObservationIgnored private var arriving: [ObjectIdentifier: Channel] = [:]
     @ObservationIgnored private var lastHeard = Date()
+    /// Connected and authenticated, but waiting for approval.
+    @ObservationIgnored private var waiting: Channel?
+    @ObservationIgnored private var waitingLastHeard = Date()
+    /// Reconnecting before this doesn't need approval again, so switching apps on the phone isn't a nuisance.
+    @ObservationIgnored private var approvedUntil = Date.distantPast
+    @ObservationIgnored private var awakeActivity: NSObjectProtocol?
+    @ObservationIgnored private var keepsAwakeObserver: NSKeyValueObservation?
 
     init() {
         let name = Host.current().localizedName ?? "Mac"
@@ -36,6 +45,9 @@ final class MouseServer {
             PairingStore.save(pairing)
         }
         listen()
+        keepsAwakeObserver = UserDefaults.standard.observe(\.keepsMacAwake) { [weak self] _, _ in
+            DispatchQueue.main.async { self?.updateAwake() }
+        }
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -102,6 +114,7 @@ final class MouseServer {
                 guard let self else { return }
                 self.arriving[id] = nil
                 if let new, new === self.channel { self.dropPhone() }
+                if let new, new === self.waiting { self.dropRequest() }
             }
         }
         new.start()
@@ -114,17 +127,22 @@ final class MouseServer {
 
     private func handle(_ message: Message, from sender: Channel) {
         if case let .hello(_, name) = message {
-            arriving[ObjectIdentifier(sender)] = nil
-            if channel !== sender { dropPhone() }
-            channel = sender
-            lastHeard = .now
-            phoneName = name.isEmpty ? "iPhone" : name
-            if !hasPairedBefore {
-                hasPairedBefore = true
-                UserDefaults.standard.set(true, forKey: "hasPaired")
+            guard arriving.removeValue(forKey: ObjectIdentifier(sender)) != nil else { return }
+            let name = name.isEmpty ? "iPhone" : name
+            if UserDefaults.standard.asksBeforeConnecting, Date.now > approvedUntil {
+                dropRequest()
+                waiting = sender
+                waitingLastHeard = .now
+                requestName = name
+                sender.send(.awaitingApproval)
+            } else {
+                connect(sender, name: name)
             }
-            welcome()
             return
+        }
+        if sender === waiting, case let .ping(token) = message {
+            waitingLastHeard = .now
+            sender.send(.pong(token))
         }
         guard sender === channel else { return }
         lastHeard = .now
@@ -135,8 +153,21 @@ final class MouseServer {
         case let .command(command): input.perform(command)
         case let .text(text): input.type(text)
         case let .ping(token): sender.send(.pong(token))
-        case .hello, .welcome, .pong: break
+        case .hello, .welcome, .pong, .awaitingApproval, .goodbye: break
         }
+    }
+
+    private func connect(_ new: Channel, name: String) {
+        dropPhone()
+        channel = new
+        lastHeard = .now
+        phoneName = name
+        if !hasPairedBefore {
+            hasPairedBefore = true
+            UserDefaults.standard.set(true, forKey: "hasPaired")
+        }
+        updateAwake()
+        welcome()
     }
 
     private func welcome() {
@@ -144,10 +175,30 @@ final class MouseServer {
     }
 
     private func dropPhone() {
+        guard channel != nil else { return }
+        approvedUntil = .now + 60
         channel?.cancel()
         channel = nil
         phoneName = nil
         input.releaseEverything() // Never leave a button held down after the phone disappears.
+        updateAwake()
+    }
+
+    private func dropRequest() {
+        waiting?.cancel()
+        waiting = nil
+        requestName = nil
+    }
+
+    private func updateAwake() {
+        let shouldStayAwake = channel != nil && UserDefaults.standard.keepsMacAwake
+        if shouldStayAwake, awakeActivity == nil {
+            awakeActivity = ProcessInfo.processInfo.beginActivity(
+                options: [.idleDisplaySleepDisabled, .idleSystemSleepDisabled], reason: "Controlled by iPhone")
+        } else if !shouldStayAwake, let activity = awakeActivity {
+            ProcessInfo.processInfo.endActivity(activity)
+            awakeActivity = nil
+        }
     }
 
     private func tick() {
@@ -158,13 +209,34 @@ final class MouseServer {
         }
         // The phone pings every second.
         if channel != nil, Date.now.timeIntervalSince(lastHeard) > 4 { dropPhone() }
+        if waiting != nil, Date.now.timeIntervalSince(waitingLastHeard) > 4 { dropRequest() }
     }
 
     // MARK: Actions
 
+    func approveRequest() {
+        guard let phone = waiting, let name = requestName else { return }
+        waiting = nil // Hand it over before clearing, so it isn't closed.
+        requestName = nil
+        connect(phone, name: name)
+    }
+
+    func declineRequest() {
+        waiting?.dismiss()
+        dropRequest()
+    }
+
+    /// The phone stays disconnected until its user reconnects.
+    func disconnect() {
+        channel?.dismiss()
+        dropPhone()
+        approvedUntil = .distantPast
+    }
+
     /// Makes a new secret, so every phone paired before stops working.
     func resetPairing() {
-        dropPhone()
+        disconnect()
+        declineRequest()
         arriving.values.forEach { $0.cancel() }
         arriving = [:]
         pairing = .generate(name: Host.current().localizedName ?? "Mac")
@@ -178,4 +250,11 @@ final class MouseServer {
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(options)
     }
+}
+
+extension UserDefaults {
+    // Named after their keys, which key-value observing requires.
+    @objc dynamic var hidesMenuBarIcon: Bool { bool(forKey: "hidesMenuBarIcon") }
+    @objc dynamic var asksBeforeConnecting: Bool { bool(forKey: "asksBeforeConnecting") }
+    @objc dynamic var keepsMacAwake: Bool { bool(forKey: "keepsMacAwake") }
 }

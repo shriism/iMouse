@@ -110,6 +110,7 @@ struct SettingsView: View {
                     Toggle("Tap to click", isOn: $model.tapToClick)
                     Toggle("Vibrate", isOn: $model.haptics)
                 }
+                Section { Toggle("Connect on open", isOn: Bindable(model.link).connectsOnOpen) }
                 Section {
                     Button("Forget This Mac", role: .destructive) { confirmsForget = true }
                 }

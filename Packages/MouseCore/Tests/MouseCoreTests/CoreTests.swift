@@ -8,6 +8,7 @@ final class WireTests: XCTestCase {
         .hello(version: 1, name: "Phone 📱"), .welcome(version: 1, name: "Mac", canControl: true),
         .move(dx: 1.5, dy: -2), .scroll(dx: 0, dy: 9, phase: .ended),
         .button(.right, isDown: true, startsNewClick: false), .command(.mute), .text("héllo 👋"), .ping(7), .pong(.max),
+        .awaitingApproval, .goodbye, .command(.lockScreen),
     ]
 
     func testRoundTripOneByteAtATime() throws {
@@ -85,6 +86,18 @@ final class ConnectionTests: XCTestCase {
         client.start()
         wait(for: [done], timeout: 5)
         XCTAssertEqual(total, 500)
+        client.cancel(); stop()
+    }
+
+    func testGoodbyeArrivesBeforeClosing() throws {
+        let pairing = Pairing.generate(name: "Mac")
+        let (server, stop) = try listener(pairing) { channel, _ in channel.dismiss() }
+        let received = expectation(description: "goodbye")
+        let client = connect(pairing, to: server)
+        client.onReady = { client.send(.hello(version: 1, name: "")) }
+        client.onMessage = { if $0 == .goodbye { received.fulfill() } }
+        client.start()
+        wait(for: [received], timeout: 5)
         client.cancel(); stop()
     }
 

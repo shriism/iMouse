@@ -55,17 +55,16 @@ final class AppModel {
         isActive = active
         isPaused = false
         link.setActive(active)
-        UIApplication.shared.isIdleTimerDisabled = active
         updateSensors()
     }
 
-    private func updateSensors() {
-        let runs = isActive && link.pairing != nil
+    /// Runs the camera, the gyroscope and the screen only while there's a Mac to control.
+    func updateSensors() {
+        let runs = isActive && link.isOn && link.pairing != nil
+        UIApplication.shared.isIdleTimerDisabled = runs
         runs && mode == .air ? air.start() : air.stop()
         runs && mode == .desk ? desk.start() : desk.stop()
     }
-
-    func pairingChanged() { updateSensors() }
 
     // MARK: Actions
 

@@ -28,8 +28,9 @@ struct ControlView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background(Color(.systemGroupedBackground))
-        .onAppear { model.pairingChanged() }
-        .onDisappear { model.pairingChanged() }
+        .onAppear { model.updateSensors() }
+        .onDisappear { model.updateSensors() }
+        .onChange(of: model.link.isOn) { model.updateSensors() }
         .persistentSystemOverlays(.hidden)
         .defersSystemGestures(on: .all)
         .sheet(item: $sheet) { sheet in
@@ -48,26 +49,35 @@ struct ControlView: View {
     // MARK: Header
 
     private var header: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 2) {
             Circle().fill(statusColor).frame(width: 9, height: 9)
                 .accessibilityLabel(model.link.status == .connected ? "Connected" : "Not connected")
+                .padding(.trailing, 8)
             VStack(alignment: .leading, spacing: 1) {
                 Text(model.link.macName).font(.headline).lineLimit(1)
                 if let statusText { Text(statusText).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
             }
             Spacer()
-            Button { sheet = .settings } label: {
-                Image(systemName: "gearshape").font(.body.weight(.medium)).frame(width: 44, height: 44)
-            }
-            .accessibilityLabel("Settings")
+            headerButton(model.link.isOn ? "Disconnect" : "Connect", "power") { model.link.setOn(!model.link.isOn) }
+                .foregroundStyle(model.link.isOn ? Color.indigo : Color.secondary)
+            headerButton("Lock Mac", "lock") { model.command(.lockScreen) }
+                .disabled(model.link.status != .connected)
+            headerButton("Settings", "gearshape") { sheet = .settings }
         }
+    }
+
+    private func headerButton(_ label: String, _ icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.body.weight(.medium)).frame(width: 44, height: 44).contentShape(.rect)
+        }
+        .accessibilityLabel(label)
     }
 
     private var statusColor: Color {
         switch model.link.status {
         case .connected: .green
-        case .searching: .gray
-        case .needsPermission, .needsUpdate: .orange
+        case .off, .searching: .gray
+        case .needsApproval, .needsPermission, .needsUpdate: .orange
         }
     }
 
@@ -75,6 +85,8 @@ struct ControlView: View {
     private var statusText: String? {
         switch model.link.status {
         case .connected: nil
+        case .off: "Disconnected"
+        case .needsApproval: "Approve on your Mac"
         case .needsPermission: "Allow Accessibility on your Mac"
         case .needsUpdate: "Update both apps"
         case .searching:

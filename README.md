@@ -14,6 +14,11 @@ Air and Desk have left and right buttons with a scroll strip between them. Tap t
 
 **How Desk mode works:** the rear camera is against the desk, so the front camera watches the ceiling instead, like an optical mouse turned upside down. It needs some light and something to look at, such as a lamp or the edge of a wall. Images are processed on the phone and never stored or sent.
 
+## Controls
+
+- **On the iPhone:** the power button disconnects and reconnects, and the lock button locks your Mac. **Connect on open** is in Settings.
+- **On the Mac:** choose **Ask before connecting** to approve your iPhone each time. A phone that drops off can return within a minute without asking. **Keep Mac awake** applies while your iPhone is connected.
+
 ## Install
 
 You need Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen), macOS 15 or later, and iOS 18 or later.

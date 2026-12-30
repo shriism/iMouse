@@ -33,8 +33,20 @@ public final class Channel {
     }
 
     public func cancel() {
+        guard !isClosed else { return }
         isClosed = true
         connection.cancel()
+    }
+
+    /// Says goodbye, then closes once that has been sent. Closing at once could lose it.
+    public func dismiss() {
+        guard !isClosed else { return }
+        isClosed = true
+        let connection = connection
+        connection.send(content: Message.goodbye.encoded(), contentContext: .finalMessage, completion: .contentProcessed { _ in
+            // Leave a moment for delivery; the other side normally closes first.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { connection.cancel() }
+        })
     }
 
     public func send(_ message: Message) {

@@ -7,6 +7,8 @@ struct PanelView: View {
     let server: MouseServer
 
     @AppStorage("hidesMenuBarIcon") private var hidesIcon = false
+    @AppStorage("asksBeforeConnecting") private var asksFirst = false
+    @AppStorage("keepsMacAwake") private var keepsAwake = false
     @State private var opensAtLogin = false
     @State private var showsCode = false
     @State private var asksToReset = false
@@ -93,18 +95,24 @@ struct PanelView: View {
         VStack(spacing: 0) {
             toggle("Open at login", $opensAtLogin)
                 .onChange(of: opensAtLogin) { _, isOn in setOpensAtLogin(isOn) }
-            Divider().padding(.leading, 14)
+            line
             toggle("Hide menu bar icon", $hidesIcon)
+            line
+            toggle("Ask before connecting", $asksFirst)
+            line
+            toggle("Keep Mac awake", $keepsAwake)
         }
         .card()
     }
 
     private var pairing: some View {
         VStack(spacing: 0) {
-            if !isConnected {
+            if isConnected {
+                row("Disconnect") { server.disconnect() }
+            } else {
                 row(showsCode ? "Hide code" : "Show code") { showsCode.toggle() }
-                Divider().padding(.leading, 14)
             }
+            line
             if asksToReset {
                 HStack {
                     Button("Cancel") { asksToReset = false }.foregroundStyle(.secondary)
@@ -121,6 +129,8 @@ struct PanelView: View {
         }
         .card()
     }
+
+    private var line: some View { Divider().padding(.leading, 14) }
 
     private func toggle(_ title: String, _ isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) { Text(title).frame(maxWidth: .infinity, alignment: .leading) }
@@ -164,6 +174,42 @@ struct PanelView: View {
         filter.message = Data(string.utf8)
         guard let output = filter.outputImage, let image = CIContext().createCGImage(output, from: output.extent) else { return nil }
         return NSImage(cgImage: image, size: output.extent.size)
+    }
+}
+
+/// Asks whether to let a phone connect.
+struct RequestView: View {
+    let name: String
+    let onAllow: () -> Void
+    let onDecline: () -> Void
+
+    var body: some View {
+        VStack(spacing: 18) {
+            Image(systemName: "iphone")
+                .font(.system(size: 28, weight: .medium))
+                .foregroundStyle(.white)
+                .frame(width: 64, height: 64)
+                .background(.indigo.gradient, in: .rect(cornerRadius: 18))
+                .accessibilityHidden(true)
+            Text("Let \(name) control this Mac?").font(.title3.weight(.semibold)).multilineTextAlignment(.center)
+            HStack(spacing: 10) {
+                button("Don't Allow", .primary, .primary.opacity(0.08), onDecline)
+                button("Allow", .white, .indigo, onAllow)
+            }
+        }
+        .padding(20)
+        .frame(width: 300)
+        .fixedSize()
+    }
+
+    private func button(_ title: String, _ text: Color, _ fill: Color, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).fontWeight(.semibold).foregroundStyle(text)
+                .frame(maxWidth: .infinity, minHeight: 42)
+                .background(fill, in: .rect(cornerRadius: 13))
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }
 

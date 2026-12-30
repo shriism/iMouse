@@ -198,6 +198,7 @@ final class InputInjector {
         case .nextSpace: press(kVK_RightArrow, .maskControl)
         case .spotlight: press(kVK_Space, .maskCommand)
         case .screenshot: press(kVK_ANSI_4, [.maskCommand, .maskShift])
+        case .lockScreen: press(kVK_ANSI_Q, [.maskCommand, .maskControl])
         case .copy: press(kVK_ANSI_C, .maskCommand)
         case .paste: press(kVK_ANSI_V, .maskCommand)
         case .cut: press(kVK_ANSI_X, .maskCommand)

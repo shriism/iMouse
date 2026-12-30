@@ -3,13 +3,16 @@ import Network
 import Observation
 import UIKit
 
-/// The connection to the paired Mac. Keeps retrying while the app is on screen.
+/// The connection to the paired Mac. Keeps retrying while the app is on screen, unless switched off.
 @MainActor @Observable
 final class MacLink {
-    enum Status: Equatable { case searching, connected, needsPermission, needsUpdate }
+    enum Status: Equatable { case off, searching, needsApproval, connected, needsPermission, needsUpdate }
 
     private(set) var pairing: Pairing?
     private(set) var status = Status.searching
+    /// Whether the user wants to be connected.
+    private(set) var isOn: Bool
+    var connectsOnOpen: Bool { didSet { UserDefaults.standard.set(connectsOnOpen, forKey: "connectsOnOpen") } }
     private(set) var macName: String
     private(set) var localNetworkDenied = false
     /// True once searching has taken long enough to be worth explaining.
@@ -17,7 +20,8 @@ final class MacLink {
 
     @ObservationIgnored private var channel: Channel?
     @ObservationIgnored private var isActive = false
-    @ObservationIgnored private var isWelcomed = false
+    /// The Mac has replied, even if only to say it's asking for approval.
+    @ObservationIgnored private var isAnswered = false
     @ObservationIgnored private var attemptStart = Date()
     @ObservationIgnored private var searchStart = Date()
     @ObservationIgnored private var lastHeard = Date()
@@ -33,19 +37,29 @@ final class MacLink {
         let saved = test ?? PairingStore.load()
         pairing = saved
         macName = saved?.name ?? "Mac"
+        let connects = UserDefaults.standard.object(forKey: "connectsOnOpen") as? Bool ?? true
+        connectsOnOpen = connects
+        isOn = connects
+        status = connects ? .searching : .off
     }
 
     func pair(_ new: Pairing) {
         PairingStore.save(new)
         pairing = new
         macName = new.name
-        if isActive { connect() }
+        setOn(true)
     }
 
     func forget() {
         disconnect()
         PairingStore.delete()
         pairing = nil
+    }
+
+    func setOn(_ on: Bool) {
+        isOn = on
+        searchStart = .now
+        if on, isActive { connect() } else { disconnect() }
     }
 
     func setActive(_ active: Bool) {
@@ -68,15 +82,15 @@ final class MacLink {
     private func disconnect() {
         channel?.cancel()
         channel = nil
-        isWelcomed = false
+        isAnswered = false
         if status != .searching { searchStart = .now }
-        status = .searching
+        status = isOn ? .searching : .off
         isSlowToConnect = false
     }
 
     private func connect() {
         disconnect()
-        guard let pairing else { return }
+        guard isOn, let pairing else { return }
         attemptStart = .now
         let new = Channel(NWConnection(to: pairing.endpoint, using: pairing.parameters()))
         channel = new
@@ -102,16 +116,20 @@ final class MacLink {
         lastHeard = .now
         switch message {
         case let .welcome(version, name, canControl):
-            isWelcomed = true
+            isAnswered = true
             macName = name
             status = version != Message.protocolVersion ? .needsUpdate : canControl ? .connected : .needsPermission
+        case .awaitingApproval:
+            isAnswered = true
+            status = .needsApproval
+        case .goodbye: setOn(false)
         default: break
         }
     }
 
     private func tick() {
-        guard pairing != nil else { return }
-        if isWelcomed {
+        guard isOn, pairing != nil else { return }
+        if isAnswered {
             if Date.now.timeIntervalSince(lastHeard) > 4 { return connect() }
             pingToken &+= 1
             channel?.send(.ping(pingToken))

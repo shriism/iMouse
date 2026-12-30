@@ -11,7 +11,7 @@ public enum ScrollPhase: UInt8, Sendable {
 /// Everything the phone can ask the Mac to do besides moving, clicking, scrolling and typing.
 /// Raw values are part of the wire format: append, never renumber.
 public enum Command: UInt8, CaseIterable, Sendable {
-    case missionControl = 0, showDesktop, previousSpace, nextSpace, spotlight, screenshot
+    case missionControl = 0, showDesktop, previousSpace, nextSpace, spotlight, screenshot, lockScreen
     case copy = 10, paste, cut, undo, redo, selectAll
     case closeWindow = 20, newTab, switchApp, back, forward
     case returnKey = 30, delete, escape, tab, space, arrowLeft, arrowRight, arrowUp, arrowDown
@@ -31,6 +31,10 @@ public enum Message: Equatable, Sendable {
     case text(String)
     case ping(UInt32)
     case pong(UInt32)
+    /// The Mac is asking its user whether to let the phone in.
+    case awaitingApproval
+    /// The Mac ended the connection on purpose, so the phone shouldn't reconnect by itself.
+    case goodbye
 }
 
 public enum WireError: Error, Equatable { case malformed, tooLarge }
@@ -77,6 +81,8 @@ extension Message {
             body.append(7); body.append(contentsOf: string.utf8)
         case let .ping(token): body.append(8); put(token)
         case let .pong(token): body.append(9); put(token)
+        case .awaitingApproval: body.append(10)
+        case .goodbye: body.append(11)
         }
         precondition(body.count <= Self.maxBodyLength, "Use textMessages(for:) for long text")
         return Data([UInt8(body.count >> 8), UInt8(body.count & 0xFF)]) + body
@@ -116,6 +122,8 @@ extension Message {
         case 7: return .text(try string(from: 1))
         case 8: return .ping(try word(1))
         case 9: return .pong(try word(1))
+        case 10: return .awaitingApproval
+        case 11: return .goodbye
         default: return nil
         }
     }

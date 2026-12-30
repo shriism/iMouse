@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let popover = NSPopover()
     private var window: NSWindow?
+    private var requestPanel: NSPanel?
     private var hidesIconObserver: NSKeyValueObservation?
 
     func applicationDidFinishLaunching(_: Notification) {
@@ -31,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async { self?.applyIconVisibility() }
         }
         updateIcon()
+        updateRequest()
         if !server.isSetUp { showWindow() }
     }
 
@@ -79,11 +81,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             new.collectionBehavior = .moveToActiveSpace
             new.standardWindowButton(.miniaturizeButton)?.isHidden = true
             new.standardWindowButton(.zoomButton)?.isHidden = true
+            new.setContentSize(new.contentViewController!.view.fittingSize) // Or it centres as if empty.
             new.center()
             window = new
         }
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Shows the approval pop-up for as long as a phone is waiting.
+    private func updateRequest() {
+        let name = withObservationTracking { server.requestName } onChange: { [weak self] in
+            DispatchQueue.main.async { self?.updateRequest() }
+        }
+        requestPanel?.close()
+        requestPanel = nil
+        guard let name else { return }
+        let view = RequestView(name: name, onAllow: server.approveRequest, onDecline: server.declineRequest)
+        let panel = NSPanel(contentViewController: NSHostingController(rootView: view))
+        panel.styleMask = [.titled, .fullSizeContentView, .nonactivatingPanel]
+        panel.title = "iMouse"
+        panel.titleVisibility = .hidden
+        panel.titlebarAppearsTransparent = true
+        panel.isReleasedWhenClosed = false
+        panel.hidesOnDeactivate = false
+        panel.level = .floating
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.setContentSize(panel.contentViewController!.view.fittingSize)
+        panel.center()
+        panel.orderFrontRegardless()
+        requestPanel = panel
     }
 
     private func updateIcon() {
@@ -96,9 +123,4 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async { self?.updateIcon() }
         }
     }
-}
-
-extension UserDefaults {
-    /// Named after its key, which key-value observing requires.
-    @objc dynamic var hidesMenuBarIcon: Bool { bool(forKey: "hidesMenuBarIcon") }
 }
