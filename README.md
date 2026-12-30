@@ -27,7 +27,7 @@ You need Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen), macOS 15 or l
 
 - Both devices need Wi-Fi turned on, but they don't need to share a network. They can connect directly.
 - The QR code holds a random 256-bit key used for TLS. Devices without it can't connect.
-- **Reset…** on the Mac replaces the key, which locks out every phone paired before.
+- **Unpair iPhone** on the Mac replaces the key, which locks out every phone paired before.
 
 ## Development
 

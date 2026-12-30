@@ -16,7 +16,7 @@ final class MouseServer {
 
     var statusText: String {
         if !canControl { return "Permission needed" }
-        if let phoneName { return phoneName }
+        if phoneName != nil { return "Connected" }
         return problem ?? (hasPairedBefore ? "Not connected" : "Scan with your iPhone")
     }
 
