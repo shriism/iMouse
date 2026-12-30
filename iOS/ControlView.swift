@@ -60,12 +60,11 @@ struct ControlView: View {
             Spacer()
             headerButton(model.link.isOn ? "Disconnect" : "Connect", "power") { model.link.setOn(!model.link.isOn) }
                 .foregroundStyle(powerColor)
-            headerButton(model.link.isMacLocked ? "Mac is locked" : "Lock Mac", model.link.isMacLocked ? "lock.fill" : "lock.open") {
+            headerButton(model.link.isMacLocked ? "Mac is locked" : "Lock Mac", showsOpenLock ? "lock.open" : "lock.fill") {
                 model.command(.lockScreen)
             }
-            .foregroundStyle(model.link.isMacLocked ? .red : .primary)
-            .opacity(model.link.status == .connected ? 1 : 0.25)
-            .disabled(model.link.status != .connected || model.link.isMacLocked)
+            .foregroundStyle(lockColor)
+            .disabled(!showsOpenLock)
             headerButton("Settings", "gearshape") { sheet = .settings }
                 .foregroundStyle(.primary)
         }
@@ -76,6 +75,14 @@ struct ControlView: View {
             Image(systemName: icon).font(.body.weight(.medium)).frame(width: 44, height: 44).contentShape(.rect)
         }
         .accessibilityLabel(label)
+    }
+
+    /// Open only when the Mac is known to be unlocked, which is also the only time it can be locked.
+    private var showsOpenLock: Bool { model.link.status == .connected && !model.link.isMacLocked }
+
+    private var lockColor: Color {
+        if model.link.status != .connected { return .gray.opacity(0.5) }
+        return model.link.isMacLocked ? .red : .primary
     }
 
     /// Green when connected, red when switched off, orange in between.
