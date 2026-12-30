@@ -118,23 +118,29 @@ struct ControlView: View {
         }
     }
 
+    /// Hold to move the phone without moving the cursor.
+    private var pausePad: some View {
+        RoundedRectangle(cornerRadius: 26, style: .continuous)
+            .fill(model.isPaused ? Color.indigo.opacity(0.18) : Color(.secondarySystemGroupedBackground))
+            .overlay {
+                Image(systemName: "pause.fill").font(.title2)
+                    .foregroundStyle(model.isPaused ? Color.indigo : Color.secondary)
+            }
+            .overlay { PressArea(label: "Hold to pause") { model.isPaused = $0 } }
+    }
+
     private var air: some View {
         VStack(spacing: 10) {
             mouseButtons
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(model.isPaused ? Color.indigo.opacity(0.18) : Color(.secondarySystemGroupedBackground))
-                .overlay {
-                    Image(systemName: "pause.fill").font(.title2)
-                        .foregroundStyle(model.isPaused ? Color.indigo : Color.secondary)
-                }
-                .overlay { PressArea(label: "Hold to pause") { model.isPaused = $0 } }
-                .frame(height: 140)
+            pausePad.frame(height: 140)
         }
     }
 
     private var desk: some View {
         VStack(spacing: 10) {
             mouseButtons
+            pausePad.frame(height: 76)
+            // Left empty for the palm, which would otherwise hold the pause pad down.
             VStack(spacing: 6) {
                 if let deskProblem { Text(deskProblem).font(.subheadline).foregroundStyle(.secondary) }
                 if model.desk.status == .noPermission {
@@ -144,7 +150,7 @@ struct ControlView: View {
             }
             .padding(20)
             .frame(maxWidth: .infinity)
-            .frame(height: 200)
+            .frame(height: 150)
         }
     }
 
