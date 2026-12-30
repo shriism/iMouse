@@ -1,0 +1,64 @@
+name: iPhoneMouse
+options:
+  bundleIdPrefix: com.shriism
+  deploymentTarget: { iOS: "18.0", macOS: "15.0" }
+configFiles: { Debug: Config/Base.xcconfig, Release: Config/Base.xcconfig }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    GENERATE_INFOPLIST_FILE: NO
+packages:
+  MouseCore: { path: Packages/MouseCore }
+targets:
+  iPhoneMouse:
+    type: application
+    platform: iOS
+    sources: [iOS]
+    dependencies: [{ package: MouseCore }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.shriism.iphonemouse
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: iOS/Info.plist
+      properties:
+        CFBundleDisplayName: iPhoneMouse
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIRequiresFullScreen: true
+        NSCameraUsageDescription: Scans your Mac's pairing code, and tracks the ceiling in Desk mode to work out how the phone is sliding. Images never leave your iPhone.
+        NSLocalNetworkUsageDescription: Finds your Mac nearby and sends it your mouse movements.
+        NSBonjourServices: [_iphonemouse._tcp]
+        ITSAppUsesNonExemptEncryption: false
+  iPhoneMouseMac:
+    type: application
+    platform: macOS
+    sources: [Mac]
+    dependencies: [{ package: MouseCore }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.shriism.iphonemouse.mac
+        PRODUCT_NAME: iPhoneMouse
+        ENABLE_HARDENED_RUNTIME: YES
+    info:
+      path: Mac/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.utilities
+        NSLocalNetworkUsageDescription: Lets your iPhone find this Mac and control its cursor.
+        NSBonjourServices: [_iphonemouse._tcp]
+schemes:
+  # Release by default: Desk mode's image tracking is much slower without optimisation.
+  iPhoneMouse:
+    build: { targets: { iPhoneMouse: all } }
+    run: { config: Release }
+  iPhoneMouseMac:
+    build: { targets: { iPhoneMouseMac: all } }
+    run: { config: Release }
