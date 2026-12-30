@@ -31,8 +31,8 @@ final class MouseServer {
     /// Connected and authenticated, but waiting for approval.
     @ObservationIgnored private var waiting: Channel?
     @ObservationIgnored private var waitingLastHeard = Date()
-    /// Reconnecting before this doesn't need approval again, so switching apps on the phone isn't a nuisance.
-    /// Never applies after a deliberate disconnect on either side.
+    /// Reconnecting before this doesn't need approval again, so switching apps or a quick
+    /// off and on isn't a nuisance. Disconnecting from the Mac ends it.
     @ObservationIgnored private var approvedUntil = Date.distantPast
     @ObservationIgnored private var isLocked = false
     @ObservationIgnored private var awakeActivity: NSObjectProtocol?
@@ -157,9 +157,7 @@ final class MouseServer {
         case let .command(command): input.perform(command)
         case let .text(text): input.type(text)
         case let .ping(token): sender.send(.pong(token))
-        case .goodbye:
-            dropPhone()
-            approvedUntil = .distantPast
+        case .goodbye: dropPhone()
         case .hello, .welcome, .pong, .awaitingApproval, .screenLocked: break
         }
     }

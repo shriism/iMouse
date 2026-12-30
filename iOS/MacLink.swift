@@ -59,7 +59,7 @@ final class MacLink {
         if on, isActive {
             connect()
         } else {
-            channel?.dismiss() // Tells the Mac this was deliberate, so it asks again next time.
+            channel?.dismiss() // Lets the Mac know right away.
             disconnect()
         }
     }

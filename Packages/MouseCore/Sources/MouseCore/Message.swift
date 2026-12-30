@@ -33,7 +33,7 @@ public enum Message: Equatable, Sendable {
     case pong(UInt32)
     /// The Mac is asking its user whether to let the phone in.
     case awaitingApproval
-    /// This side ended the connection on purpose. The phone then stays off, and the Mac asks again next time.
+    /// This side ended the connection on purpose. The phone then stays off until its user reconnects.
     case goodbye
     /// Whether the Mac's screen is locked. Sent after `welcome` and on every change.
     case screenLocked(Bool)
