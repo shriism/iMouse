@@ -1,4 +1,4 @@
-# iPhoneMouse
+# iMouse
 
 Use your iPhone as a mouse for your Mac. An iPhone app sends your movements to a small Mac menu bar app over an encrypted wireless link. No account, server or internet connection is involved.
 
@@ -19,7 +19,7 @@ Air and Desk have left and right buttons with a scroll strip between them. Tap t
 You need Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen), macOS 15 or later, and iOS 18 or later.
 
 1. Create `Config/Local.xcconfig` containing `DEVELOPMENT_TEAM = <your Apple team ID>`. Git ignores this file.
-2. Run `Scripts/install-mac.sh`. In the app, click **Allow Accessibility** and turn on iPhoneMouse under Accessibility.
+2. Run `Scripts/install-mac.sh`. In the app, click **Allow Accessibility** and turn on iMouse under Accessibility.
 3. Run `Scripts/install-iphone.sh "<your iPhone's name>"`. The phone needs Developer Mode turned on.
 4. Open the iPhone app and scan the code shown on the Mac.
 

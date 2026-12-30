@@ -4,7 +4,7 @@ import Security
 
 /// What the QR code carries: which Mac to look for, and the secret that proves both sides belong together.
 public struct Pairing: Codable, Equatable, Sendable {
-    public static let serviceType = "_iphonemouse._tcp"
+    public static let serviceType = "_imouse._tcp"
 
     /// Random Bonjour service name, so the Mac's real name isn't broadcast to the network.
     public let id: String
@@ -23,7 +23,7 @@ public struct Pairing: Codable, Equatable, Sendable {
 
     public var code: String {
         var components = URLComponents()
-        components.scheme = "iphonemouse"
+        components.scheme = "imouse"
         components.host = "pair"
         components.queryItems = [
             .init(name: "id", value: id),
@@ -35,7 +35,7 @@ public struct Pairing: Codable, Equatable, Sendable {
 
     public init?(code: String) {
         guard let components = URLComponents(string: code.trimmingCharacters(in: .whitespacesAndNewlines)),
-              components.scheme == "iphonemouse", components.host == "pair" else { return nil }
+              components.scheme == "imouse", components.host == "pair" else { return nil }
         func value(_ name: String) -> String? { components.queryItems?.first { $0.name == name }?.value }
         guard let id = value("id"), !id.isEmpty, id.utf8.count <= 32,
               let hex = value("key"), hex.utf8.count == 64 else { return nil }

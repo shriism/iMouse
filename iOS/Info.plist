@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>iPhoneMouse</string>
+	<string>iMouse</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -24,7 +24,7 @@
 	<false/>
 	<key>NSBonjourServices</key>
 	<array>
-		<string>_iphonemouse._tcp</string>
+		<string>_imouse._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Scans your Mac's pairing code, and tracks the ceiling in Desk mode to work out how the phone is sliding. Images never leave your iPhone.</string>

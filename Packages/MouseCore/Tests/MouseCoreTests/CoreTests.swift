@@ -43,7 +43,7 @@ final class WireTests: XCTestCase {
         let pairing = Pairing.generate(name: "My Mac & more")
         XCTAssertEqual(Pairing(code: pairing.code), pairing)
         XCTAssertNil(Pairing(code: "https://example.com"))
-        XCTAssertNil(Pairing(code: "iphonemouse://pair?id=a&key=zz"))
+        XCTAssertNil(Pairing(code: "imouse://pair?id=a&key=zz"))
     }
 }
 

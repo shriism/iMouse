@@ -1,4 +1,4 @@
-name: iPhoneMouse
+name: iMouse
 options:
   bundleIdPrefix: com.shriism
   deploymentTarget: { iOS: "18.0", macOS: "15.0" }
@@ -13,7 +13,8 @@ settings:
 packages:
   MouseCore: { path: Packages/MouseCore }
 targets:
-  iPhoneMouse:
+  # Bundle IDs keep the original name: changing them would drop pairings and the Accessibility permission.
+  iMouse:
     type: application
     platform: iOS
     sources: [iOS]
@@ -25,7 +26,7 @@ targets:
     info:
       path: iOS/Info.plist
       properties:
-        CFBundleDisplayName: iPhoneMouse
+        CFBundleDisplayName: iMouse
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
@@ -33,9 +34,9 @@ targets:
         UIRequiresFullScreen: true
         NSCameraUsageDescription: Scans your Mac's pairing code, and tracks the ceiling in Desk mode to work out how the phone is sliding. Images never leave your iPhone.
         NSLocalNetworkUsageDescription: Finds your Mac nearby and sends it your mouse movements.
-        NSBonjourServices: [_iphonemouse._tcp]
+        NSBonjourServices: [_imouse._tcp]
         ITSAppUsesNonExemptEncryption: false
-  iPhoneMouseMac:
+  iMouseMac:
     type: application
     platform: macOS
     sources: [Mac]
@@ -43,7 +44,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.shriism.iphonemouse.mac
-        PRODUCT_NAME: iPhoneMouse
+        PRODUCT_NAME: iMouse
         ENABLE_HARDENED_RUNTIME: YES
     info:
       path: Mac/Info.plist
@@ -53,12 +54,12 @@ targets:
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.utilities
         NSLocalNetworkUsageDescription: Lets your iPhone find this Mac and control its cursor.
-        NSBonjourServices: [_iphonemouse._tcp]
+        NSBonjourServices: [_imouse._tcp]
 schemes:
   # Release by default: Desk mode's image tracking is much slower without optimisation.
-  iPhoneMouse:
-    build: { targets: { iPhoneMouse: all } }
+  iMouse:
+    build: { targets: { iMouse: all } }
     run: { config: Release }
-  iPhoneMouseMac:
-    build: { targets: { iPhoneMouseMac: all } }
+  iMouseMac:
+    build: { targets: { iMouseMac: all } }
     run: { config: Release }

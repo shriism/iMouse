@@ -24,7 +24,7 @@
 	<true/>
 	<key>NSBonjourServices</key>
 	<array>
-		<string>_iphonemouse._tcp</string>
+		<string>_imouse._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Lets your iPhone find this Mac and control its cursor.</string>

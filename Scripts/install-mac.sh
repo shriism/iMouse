@@ -4,9 +4,9 @@ set -eu
 cd "$(dirname "$0")/.."
 [ -d /Applications/Xcode.app ] && export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 xcodegen generate --quiet
-xcodebuild -quiet -project iPhoneMouse.xcodeproj -scheme iPhoneMouseMac -configuration Release \
+xcodebuild -quiet -project iMouse.xcodeproj -scheme iMouseMac -configuration Release \
   -derivedDataPath build/mac -allowProvisioningUpdates build
-pkill -x iPhoneMouse || true
-rm -rf /Applications/iPhoneMouse.app
-ditto build/mac/Build/Products/Release/iPhoneMouse.app /Applications/iPhoneMouse.app
-open /Applications/iPhoneMouse.app
+pkill -x iMouse || true
+rm -rf /Applications/iMouse.app
+ditto build/mac/Build/Products/Release/iMouse.app /Applications/iMouse.app
+open /Applications/iMouse.app

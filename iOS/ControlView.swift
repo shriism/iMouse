@@ -79,7 +79,7 @@ struct ControlView: View {
         case .needsUpdate: "Update both apps"
         case .searching:
             if model.link.localNetworkDenied { "Allow Local Network in Settings" }
-            else if model.link.isSlowToConnect { "Open iPhoneMouse on your Mac" }
+            else if model.link.isSlowToConnect { "Open iMouse on your Mac" }
             else { nil }
         }
     }

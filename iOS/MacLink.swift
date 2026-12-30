@@ -26,7 +26,7 @@ final class MacLink {
 
     init() {
         #if DEBUG
-        let test = ProcessInfo.processInfo.environment["IPHONEMOUSE_PAIRING"].flatMap(Pairing.init(code:))
+        let test = ProcessInfo.processInfo.environment["IMOUSE_PAIRING"].flatMap(Pairing.init(code:))
         #else
         let test: Pairing? = nil
         #endif

@@ -44,7 +44,7 @@ final class MouseServer {
 
     private static var testPairing: Pairing? {
         #if DEBUG
-        ProcessInfo.processInfo.environment["IPHONEMOUSE_PAIRING"].flatMap(Pairing.init(code:))
+        ProcessInfo.processInfo.environment["IMOUSE_PAIRING"].flatMap(Pairing.init(code:))
         #else
         nil
         #endif

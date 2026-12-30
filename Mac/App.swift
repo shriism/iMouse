@@ -70,7 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         popover.close()
         if window == nil {
             let new = NSWindow(contentViewController: makePanel())
-            new.title = "iPhoneMouse"
+            new.title = "iMouse"
             new.styleMask = [.titled, .closable, .fullSizeContentView]
             new.titleVisibility = .hidden
             new.titlebarAppearsTransparent = true
@@ -91,7 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let isConnected = server.phoneName != nil
             statusItem.button?.image = NSImage(
                 systemSymbolName: isConnected ? "computermouse.fill" : "computermouse",
-                accessibilityDescription: isConnected ? "iPhoneMouse, connected" : "iPhoneMouse, not connected")
+                accessibilityDescription: isConnected ? "iMouse, connected" : "iMouse, not connected")
         } onChange: { [weak self] in
             DispatchQueue.main.async { self?.updateIcon() }
         }
