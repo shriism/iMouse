@@ -162,8 +162,6 @@ final class MouseServer {
 
     // MARK: Actions
 
-    func disconnect() { dropPhone() }
-
     /// Makes a new secret, so every phone paired before stops working.
     func resetPairing() {
         dropPhone()

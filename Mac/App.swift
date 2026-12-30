@@ -32,7 +32,6 @@ private struct MenuContent: View {
             openWindow(id: "main")
             NSApp.activate()
         }
-        if server.phoneName != nil { Button("Disconnect") { server.disconnect() } }
         Divider()
         Button("Quit iPhoneMouse") { NSApp.terminate(nil) }.keyboardShortcut("q")
     }

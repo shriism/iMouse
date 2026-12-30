@@ -103,8 +103,6 @@ struct MainView: View {
                 HStack {
                     if server.phoneName == nil {
                         Button(showsCode ? "Hide Pairing Code" : "Show Pairing Code") { showsCode.toggle() }
-                    } else {
-                        Button("Disconnect") { server.disconnect() }
                     }
                     Spacer()
                     Button("Reset Pairing…", role: .destructive) { confirmsReset = true }
